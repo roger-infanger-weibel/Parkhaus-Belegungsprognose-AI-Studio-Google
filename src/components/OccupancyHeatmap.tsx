@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { OccupancyPoint, ForecastPoint, SaxOverview } from "../types.js";
 import { Grid, CalendarDays, Clock, HelpCircle, Download, GitFork, Cpu } from "lucide-react";
+import { getLocalEvents, getEventBonusForTimestamp } from "../utils/eventsData.js";
 
 interface OccupancyHeatmapProps {
   history: OccupancyPoint[];
@@ -10,12 +11,19 @@ interface OccupancyHeatmapProps {
   loading: boolean;
   mode?: "weekly" | "hourly";
   hideHeader?: boolean;
+  city?: string;
+  selectedGarageId?: string;
 }
 
-export default function OccupancyHeatmap({ history, forecast, saxData, loading, mode, hideHeader }: OccupancyHeatmapProps) {
+export default function OccupancyHeatmap({ history, forecast, saxData, loading, mode, hideHeader, city, selectedGarageId }: OccupancyHeatmapProps) {
   const [activeTab, setActiveTab] = useState<"weekly" | "hourly">("hourly");
   const [showTechnicalDetails, setShowTechnicalDetails] = useState<boolean>(false);
   const currentTab = mode || activeTab;
+
+  const events = React.useMemo(() => {
+    if (!city) return [];
+    return getLocalEvents(city);
+  }, [city]);
 
   const exportToCSV = () => {
     const rows = [
@@ -156,7 +164,7 @@ export default function OccupancyHeatmap({ history, forecast, saxData, loading, 
   // MATRIX 2: Stündliche Werte (Hourly Matrix for last 48h + forecasts)
   // ==========================================
   // Build rows of (dateString, weekdayAbbr) and columns of hours
-  const hourlyRows: Record<string, { weekday: string; points: Record<string, { value: number; isForecast: boolean }> }> = {};
+  const hourlyRows: Record<string, { weekday: string; points: Record<string, { value: number; isForecast: boolean; ts?: string }> }> = {};
 
   // Helper to add a point to our hourly rows
   const addHourlyPoint = (ts: string, rate: number, isForecast: boolean) => {
@@ -167,7 +175,7 @@ export default function OccupancyHeatmap({ history, forecast, saxData, loading, 
     }
     // Only set if not already set (keep first/latest properly aligned)
     if (hourlyRows[key].points[hourStr] === undefined) {
-      hourlyRows[key].points[hourStr] = { value: rate, isForecast };
+      hourlyRows[key].points[hourStr] = { value: rate, isForecast, ts };
     }
   };
 
@@ -269,18 +277,43 @@ export default function OccupancyHeatmap({ history, forecast, saxData, loading, 
                     </td>
                     {hours.map((hour) => {
                       const pt = row.points[hour];
+                      
+                      let hasEvent = false;
+                      let eventNames = "";
+                      let eventBonusVal = 0;
+                      if (pt && pt.ts && selectedGarageId && events.length > 0) {
+                        const cellDate = new Date(pt.ts);
+                        const { bonus, activeEvents } = getEventBonusForTimestamp(selectedGarageId, cellDate, events);
+                        if (activeEvents.length > 0) {
+                          hasEvent = true;
+                          eventNames = activeEvents.map(e => e.title).join(", ");
+                          eventBonusVal = Math.round(bonus * 100);
+                        }
+                      }
 
                       return (
                         <td key={hour} className="p-2 text-center border-b border-slate-100">
                           {pt !== undefined ? (
-                            <div
-                              style={getBadgeStyle(pt.value * 100, pt.isForecast)}
-                              className="w-7 h-7 mx-auto rounded-lg flex items-center justify-center font-bold text-[10px] select-none transition-transform hover:scale-105"
-                              title={`${rowKey}, ${hour}:00 Uhr: ${Math.round(pt.value * 100)}% ${
-                                pt.isForecast ? "(KI-PROGNOSE)" : "(IST-WERT)"
-                              }`}
-                            >
-                              {Math.round(pt.value * 100)}
+                            <div className="relative inline-block">
+                              <div
+                                style={getBadgeStyle(pt.value * 100, pt.isForecast)}
+                                className={`w-7 h-7 mx-auto rounded-lg flex items-center justify-center font-bold text-[10px] select-none transition-transform hover:scale-110 ${
+                                  hasEvent ? "ring-2 ring-pink-400 ring-offset-1" : ""
+                                }`}
+                                title={`${rowKey}, ${hour}:00 Uhr: ${Math.round(pt.value * 100)}% ${
+                                  pt.isForecast ? "(KI-PROGNOSE)" : "(IST-WERT)"
+                                }${hasEvent ? ` [🎭 Event: ${eventNames} (+${eventBonusVal}% Belegungs-Peak)]` : ""}`}
+                              >
+                                {Math.round(pt.value * 100)}
+                                {hasEvent && (
+                                  <span 
+                                    className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-pink-500 text-white font-extrabold rounded-full border border-white flex items-center justify-center text-[7px]"
+                                    title={`🎭 Event: ${eventNames} (+${eventBonusVal}% Peak)`}
+                                  >
+                                    ★
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           ) : (
                             <span className="text-slate-300">-</span>
@@ -330,6 +363,12 @@ export default function OccupancyHeatmap({ history, forecast, saxData, loading, 
             ></span>
             <span>Rote Umrandung: KI-Belegungsprognosen (Zukunft)</span>
           </div>
+          {city && selectedGarageId && (
+            <div className="flex items-center space-x-2 bg-pink-50/80 border border-pink-100 px-2 py-0.5 rounded-md text-[10px] font-bold text-pink-700 shrink-0">
+              <span className="w-3 h-3 bg-pink-500 text-white rounded-full flex items-center justify-center text-[7px]">★</span>
+              <span>Rosa Umrandung / ★: Event-Peaks (z.B. Theater/Konzerte, automatisch kompensiert)</span>
+            </div>
+          )}
         </div>
 
         {/* CSV Export Option */}
@@ -374,22 +413,26 @@ export default function OccupancyHeatmap({ history, forecast, saxData, loading, 
                   Jede rot umrandete Zelle repräsentiert eine <strong>schrittweise berechnete KI-Belegungsprognose</strong>. Anstatt auf statische Durchschnittswerte zu vertrauen, verknüpft unser System historische Zeitreihen mit Live-Sensoren über einen <strong>Hybrid-Entscheidungsbaum</strong>:
                 </p>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-1 font-mono text-[10px]">
-                  <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-3xs">
-                    <span className="font-bold text-slate-800 block mb-1">1. SAISONALER ERWARTUNGSWERT</span>
-                    <span>Basiswert aus der Saisonalitäts-DB für genau diesen Wochentag und diese Uhrzeit.</span>
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-3 pt-1 font-mono text-[9px]">
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-3xs">
+                    <span className="font-bold text-slate-800 block mb-1">1. SAISONALE BASELINE</span>
+                    <span>Basiswert aus der Saisonalitäts-DB für diesen Wochentag und diese Uhrzeit.</span>
                   </div>
-                  <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-3xs">
-                    <span className="font-bold text-slate-800 block mb-1">2. SENSOR-ABWEICHUNG (LAG)</span>
-                    <span>Die Differenz (Offset) zwischen dem aktuellen Live-Wert und dem historischen Mittelwert.</span>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-3xs">
+                    <span className="font-bold text-slate-800 block mb-1">2. SENSOR-LAG (LIVE)</span>
+                    <span>Differenz (Abweichung) zwischen aktuellem Live-Wert und dem historischen Mittelwert.</span>
                   </div>
-                  <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-3xs font-semibold text-indigo-600">
-                    <span className="font-bold text-slate-800 block mb-1">3. REKURSIVES ABKLINGEN</span>
-                    <span>Diese Abweichung verpufft schrittweise über den Prognosehorizont (Tag: 93% Trägheit, Nacht: 82%).</span>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-3xs">
+                    <span className="font-bold text-slate-800 block mb-1">3. DECAY-TRÄGHEIT</span>
+                    <span>Abweichung flacht über den Prognosehorizont exponentiell ab (Tag: 93%, Nacht: 82%).</span>
                   </div>
-                  <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-3xs">
-                    <span className="font-bold text-slate-800 block mb-1">4. WETTER-KOMPENSATION</span>
-                    <span>Boost bei Niederschlag (bis +18% je mm/h) und Extremtemperaturen (+5% Komfort-Effekt).</span>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-3xs">
+                    <span className="font-bold text-slate-800 block mb-1">4. WETTER-EFFEKT</span>
+                    <span>Boost bei Regen (bis +18% je mm/h) und Komfort-Temperaturabweichung (+5%).</span>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-150 shadow-3xs font-semibold text-pink-600 border-pink-200 bg-pink-50/10">
+                    <span className="font-bold text-pink-700 block mb-1">5. EVENT-PEAKS</span>
+                    <span>Prognoseschutz vorzeitiger Einbrüche bei Kulturereignissen (Theater +35%, Konzert +42%).</span>
                   </div>
                 </div>
 
@@ -426,9 +469,16 @@ export default function OccupancyHeatmap({ history, forecast, saxData, loading, 
                       </div>
                     </div>
 
+                    <div>
+                      <span className="text-slate-400 font-bold">// Schritt 5: Event-Peak-Abgleich (Kulturkalender)</span>
+                      <div className="text-pink-300">
+                        Event_Faktor = getEventBonusForTimestamp(Garage, Zeitpunkt) // z.B. Theater: +35%, Konzert: +42%
+                      </div>
+                    </div>
+
                     <div className="pt-2 border-t border-slate-850 flex items-center gap-2">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      <span className="text-emerald-400 font-bold">Endresultat = Prognose_Roh × (1 + Wetter_Faktor)</span>
+                      <span className="text-emerald-400 font-bold">Endresultat = (Prognose_Roh × (1 + Wetter_Faktor)) + Event_Faktor × Total_Spots</span>
                     </div>
                   </div>
                 </div>

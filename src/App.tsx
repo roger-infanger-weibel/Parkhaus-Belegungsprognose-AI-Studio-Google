@@ -789,6 +789,8 @@ export default function App() {
                     loading={dataLoading}
                     mode="hourly"
                     hideHeader={true}
+                    city={selectedCity}
+                    selectedGarageId={selectedGarage}
                   />
                 )}
 
@@ -800,6 +802,8 @@ export default function App() {
                     loading={dataLoading}
                     mode="weekly"
                     hideHeader={true}
+                    city={selectedCity}
+                    selectedGarageId={selectedGarage}
                   />
                 )}
 

@@ -11,6 +11,7 @@ export default function ModelInfo() {
   const [precipitation, setPrecipitation] = useState<number>(2.5); // rain > 0
   const [forecastStep, setForecastStep] = useState<number>(4); // step 4 = 1 hour
   const [isDaytime, setIsDaytime] = useState<boolean>(true);
+  const [activeEventCategory, setActiveEventCategory] = useState<"None" | "Theater" | "Konzert" | "Messe">("Theater");
 
   // Compute calculated metrics in real-time
   const initialDeviation = currentOccupancy - baselineOccupancy;
@@ -40,11 +41,19 @@ export default function ModelInfo() {
     return parseFloat(pct.toFixed(1));
   }, [isRaining, precipitation, isExtremeWeather]);
 
+  // Event modulation effects
+  const eventBonusPct = useMemo(() => {
+    if (activeEventCategory === "Theater") return 35;
+    if (activeEventCategory === "Konzert") return 42;
+    if (activeEventCategory === "Messe") return 45;
+    return 0;
+  }, [activeEventCategory]);
+
   // Final predicted occupancy rate
   const finalPrediction = useMemo(() => {
-    // 1. Calculate baseline rate (including weather modulation)
+    // 1. Calculate baseline rate (including weather modulation and event bonus)
     const baselineRate = baselineOccupancy / totalSpots;
-    const modulatedRate = Math.min(1.0, baselineRate + (weatherModulationPct / 100));
+    const modulatedRate = Math.min(1.0, baselineRate + (weatherModulationPct / 100) + (eventBonusPct / 100));
     const baselineOccupied = modulatedRate * totalSpots;
 
     // 2. Add decayed real-time deviation and momentum
@@ -52,7 +61,7 @@ export default function ModelInfo() {
     
     // 3. Clamp
     return Math.round(Math.max(0, Math.min(predictedOccupied, totalSpots)));
-  }, [baselineOccupancy, totalSpots, weatherModulationPct, initialDeviation, arFactor, momentumCorrection]);
+  }, [baselineOccupancy, totalSpots, weatherModulationPct, eventBonusPct, initialDeviation, arFactor, momentumCorrection]);
 
   const finalPredictionPct = parseFloat(((finalPrediction / totalSpots) * 100).toFixed(1));
 
@@ -320,6 +329,33 @@ export default function ModelInfo() {
                 </button>
               </div>
             </div>
+
+            {/* Simulated Local Event Selector */}
+            <div className="space-y-2 p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center space-x-2">
+                <span>🎭</span>
+                <span className="text-xs font-semibold text-slate-700">Lokaler Kulturevent</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(["None", "Theater", "Konzert", "Messe"] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveEventCategory(cat)}
+                    className={`px-2 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer border ${
+                      activeEventCategory === cat
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                        : "bg-white text-slate-600 border-slate-200 hover:text-slate-800 hover:bg-slate-100"
+                    }`}
+                  >
+                    {cat === "None" ? "Kein Event (0%)" :
+                     cat === "Theater" ? "Theater/Oper (+35%)" :
+                     cat === "Konzert" ? "Concert Peak (+42%)" :
+                     "Messe Peak (+45%)"}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Real-time Calculation Result Display */}
@@ -349,6 +385,10 @@ export default function ModelInfo() {
             <div className="flex justify-between">
               <span className="text-slate-400">Wetter-Modulation:</span>
               <span className="text-indigo-300">+{weatherModulationPct}% (+{Math.round(weatherModulationPct / 100 * totalSpots)} Plätze)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Event-Prognoseschutz (Peak):</span>
+              <span className="text-indigo-400">+{eventBonusPct}% (+{Math.round(eventBonusPct / 100 * totalSpots)} Plätze)</span>
             </div>
             <div className="flex justify-between border-t border-slate-800 pt-1.5 mt-1.5 text-xs font-bold">
               <span className="text-indigo-400">PROGNOSTIZIERT (t + {forecastStep * 15}m):</span>
@@ -488,6 +528,64 @@ export default function ModelInfo() {
                 </div>
               </div>
 
+              {/* Branch Node 2b: Local Event modulation */}
+              <div className="flex flex-col items-center">
+                <div className={`w-full max-w-lg bg-white border p-4 rounded-2xl relative transition-all ${
+                  activeEventCategory !== "None"
+                    ? "border-pink-500 ring-2 ring-pink-500/10 shadow-md"
+                    : "border-slate-200"
+                }`}>
+                  <div className="absolute -top-2.5 left-4 px-2 py-0.5 bg-pink-600 text-white rounded-md text-[8px] font-black uppercase">
+                    Event-Matching (Kultur & Grossanlässe)
+                  </div>
+
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
+                      <h4 className="font-bold text-slate-800 text-xs">Stufe 3b: Event-Prognoseschutz (Peak-Abgleich)</h4>
+                      <p className="text-[10px] text-slate-500 leading-relaxed">
+                        Kompensation von extremen Kurzzeitpeaks basierend auf dem lokalen Veranstaltungskalender.
+                      </p>
+                    </div>
+                    <span className={`text-[9px] font-mono px-2 py-0.5 rounded-md font-bold ${
+                      activeEventCategory !== "None"
+                        ? "bg-pink-600 text-white"
+                        : "bg-slate-100 text-slate-400"
+                    }`}>
+                      {activeEventCategory !== "None" ? `AKTIV (+${eventBonusPct}%)` : "INAKTIV (Kein Event-Peak)"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 mt-3">
+                    <div className={`p-2 rounded-xl border text-[9px] leading-relaxed transition-all ${
+                      activeEventCategory === "Theater"
+                        ? "bg-pink-50 border-pink-300 text-pink-950 font-medium"
+                        : "bg-slate-50 border-slate-100 text-slate-400"
+                    }`}>
+                      <span className="font-bold block text-[10px] mb-0.5">Theater Peak</span>
+                      Theater- und Opernbesucher blockieren Parkplätze für 3-4 Stunden. Boost: <span className="font-bold">+35%</span>.
+                    </div>
+                    <div className={`p-2 rounded-xl border text-[9px] leading-relaxed transition-all ${
+                      activeEventCategory === "Konzert"
+                        ? "bg-pink-50 border-pink-300 text-pink-950 font-medium"
+                        : "bg-slate-50 border-slate-100 text-slate-400"
+                    }`}>
+                      <span className="font-bold block text-[10px] mb-0.5">Konzert Peak</span>
+                      Gleichzeitige An-/Abreise bei Grosskonzerten bewirkt akuten Platzmangel. Boost: <span className="font-bold">+42%</span>.
+                    </div>
+                    <div className={`p-2 rounded-xl border text-[9px] leading-relaxed transition-all ${
+                      activeEventCategory === "Messe"
+                        ? "bg-pink-50 border-pink-300 text-pink-950 font-medium"
+                        : "bg-slate-50 border-slate-100 text-slate-400"
+                    }`}>
+                      <span className="font-bold block text-[10px] mb-0.5">Messe/Ausstellung</span>
+                      Ganztägig erhöhter Grundbedarf durch Messebesucher. Boost: <span className="font-bold">+45%</span>.
+                    </div>
+                  </div>
+
+                  <div className="h-4 w-0.5 bg-indigo-500 mx-auto mt-3"></div>
+                </div>
+              </div>
+
               {/* Branch Node 3: Decay & Persistence based on daytime */}
               <div className="flex flex-col items-center">
                 <div className={`w-full max-w-lg bg-white border p-4 rounded-2xl relative transition-all ${
@@ -549,7 +647,7 @@ export default function ModelInfo() {
       </div>
 
       {/* Structured Summary: Where the data comes from */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-xs">
           <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
             <Database size={18} />
@@ -577,6 +675,16 @@ export default function ModelInfo() {
           <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">3. Autoregressive Kalibrierung</h4>
           <p className="text-xs text-slate-500 leading-relaxed">
             Ein reines Geschichtsvorhersagemodell verfehlt Sondereffekte. Daher berechnen wir stündlich die Live-Abweichung der Sensorik und überführen diese mittels exponentiellem Abklingen und Momentum-Erhalt schrittweise in die Zukunft.
+          </p>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-xs">
+          <div className="w-8 h-8 rounded-lg bg-pink-50 flex items-center justify-center text-pink-600">
+            <Sparkles size={18} />
+          </div>
+          <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">4. Event-Matching (Peaks)</h4>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Ein lokaler Kalender für Kultur- &amp; Großanlässe (Theater, Oper, Hallenstadion, Messen) wird kontinuierlich abgeglichen. Bei zeitlicher Überlappung schützt das Modell Belegungseinbrüche vorzeitig durch gezielte Peak-Kompensation (+35% bis +45%).
           </p>
         </div>
       </div>
