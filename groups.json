@@ -1,0 +1,136 @@
+{
+    "luzern": [
+        {
+            "name": "Parkhäuser Nord",
+            "parkings": [
+                "Casino-Palace",
+                "City Parking",
+                "Löwencenter",
+                "Nationalhof",
+                "Schweizerhof"
+            ]
+        },
+        {
+            "name": "Parkhäuser Süd",
+            "parkings": [
+                "Altstadt",
+                "am Gütsch",
+                "Parkhaus Flora",
+                "Hirzenmatt",
+                "Kantonalbank",
+                "Kesselturm",
+                "Bahnhofparking P1+P2",
+                "Bahnhofparking P3"
+            ]
+        },
+        {
+            "name": "Allmend / Messe",
+            "parkings": [
+                "Parkhaus Sportgebäude"
+            ]
+        },
+        {
+            "name": "Top 3",
+            "parkings": [
+                "Löwencenter",
+                "Kantonalbank",
+                "Bahnhofparking P1+P2"
+            ]
+        },
+        {
+            "name": "All",
+            "parkings": []
+        }
+    ],
+    "basel": [
+        {
+            "name": "Parkhäuser Zentrum West",
+            "parkings": [
+                "Elisabethen",
+                "Steinen",
+                "City",
+                "Storchen"
+            ]
+        },
+        {
+            "name": "Parkhäuser Zentrum Nord",
+            "parkings": [
+                "Bad. Bahnhof",
+                "Messe",
+                "Europe",
+                "Rebgasse",
+                "Claramatte",
+                "Clarahuus"
+            ]
+        },
+        {
+            "name": "Parkhäuser Zentrum Süd",
+            "parkings": [
+                "Post Basel",
+                "Centralbahn",
+                "Aeschen",
+                "Bahnhof Süd",
+                "Anfos",
+                "Kunstmuseum"
+            ]
+        },
+        {
+            "name": "All",
+            "parkings": []
+        }
+    ],
+    "stgallen": [
+        {
+            "name": "Zentrum West",
+            "parkings": [
+                "Neumarkt",
+                "Rathaus",
+                "Manor",
+                "Bahnhof",
+                "Kreuzbleiche"
+            ]
+        },
+        {
+            "name": "Klosterviertel",
+            "parkings": [
+                "Oberer Graben",
+                "Raiffeisen",
+                "Einstein"
+            ]
+        },
+        {
+            "name": "Marktplatz",
+            "parkings": [
+                "Burggraben",
+                "Spisertor",
+                "Brühltor"
+            ]
+        },
+        {
+            "name": "Zentrum Ost",
+            "parkings": [
+                "Stadtpark AZSG",
+                "Spelterini",
+                "OLMA Parkplatz",
+                "OLMA Messen"
+            ]
+        },
+        {
+            "name": "All",
+            "parkings": []
+        }
+    ],
+    "zurich": [
+        {
+            "name": "Oerlikon / Messe",
+            "parkings": [
+                "Messe Zürich AG",
+                "Theater 11"
+            ]
+        },
+        {
+            "name": "All",
+            "parkings": []
+        }
+    ]
+}

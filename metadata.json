@@ -1,0 +1,6 @@
+{
+  "name": "Parkhaus-Belegungsprognose",
+  "description": "Liefert aktuelle Belegungsdaten und KI-basierte Belegungsprognosen für Schweizer Parkhäuser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
