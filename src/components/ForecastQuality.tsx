@@ -46,6 +46,11 @@ export default function ForecastQuality({
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedHorizonTab, setSelectedHorizonTab] = useState<"1h" | "2h" | "4h" | "8h" | "12h">("1h");
+  
+  // Trend state
+  const [trendScope, setTrendScope] = useState<"garage" | "city">("garage");
+  const [trendData, setTrendData] = useState<any[]>([]);
+  const [trendLoading, setTrendLoading] = useState<boolean>(true);
 
   const citiesList: string[] = (groupsData as any)._cities?.map((c: any) => c.name) || ["Basel", "Bern", "Luzern", "St. Gallen", "Zürich"];
 
@@ -105,6 +110,28 @@ export default function ForecastQuality({
     }
   }, [selectedGarageId, summaries]);
 
+  // Fetch trend data
+  const fetchTrendData = async () => {
+    try {
+      setTrendLoading(true);
+      const url = trendScope === "garage" && selectedGarageId
+        ? `/api/forecast-quality/trend?parkhausId=${selectedGarageId}`
+        : `/api/forecast-quality/trend?city=${cityFilter}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch trend");
+      const data = await res.json();
+      setTrendData(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setTrendLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTrendData();
+  }, [trendScope, selectedGarageId, cityFilter]);
+
   // Handle manual evaluation run
   const handleTriggerEvaluation = async () => {
     try {
@@ -115,6 +142,7 @@ export default function ForecastQuality({
       if (selectedGarageId) {
         await fetchDetails(selectedGarageId);
       }
+      await fetchTrendData();
     } catch (e) {
       console.error(e);
     } finally {
@@ -266,6 +294,82 @@ export default function ForecastQuality({
           <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3.5">
             <div className="h-1.5 rounded-full bg-indigo-400" style={{ width: `${globalAverages.h12}%` }}></div>
           </div>
+        </div>
+      </div>
+
+      {/* 2b. Overall 7-Tage-Qualitätstrend */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-5 md:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div className="space-y-1">
+            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <Calendar size={16} className="text-indigo-600" />
+              7-Tage-Trend der Prognose-Qualität (Stunden-Kategorien)
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Verlauf der stündlichen Vorhersagegenauigkeit (%) über die letzten 7 Tage, aufgeteilt in Stunden-Kategorien.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/50 self-start sm:self-auto shadow-inner">
+            <button
+              onClick={() => setTrendScope("garage")}
+              disabled={!selectedGarageId}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                trendScope === "garage"
+                  ? "bg-white text-indigo-600 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900 disabled:opacity-50"
+              }`}
+            >
+              Parkhaus: {selectedGarageName || "Auswahl"}
+            </button>
+            <button
+              onClick={() => setTrendScope("city")}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                trendScope === "city"
+                  ? "bg-white text-indigo-600 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              Stadt: {cityFilter === "All" ? "Alle" : cityFilter}
+            </button>
+          </div>
+        </div>
+
+        <div className="h-64 w-full text-xs font-semibold">
+          {trendLoading ? (
+            <div className="h-full flex items-center justify-center">
+              <RefreshCw size={24} className="text-indigo-600 animate-spin" />
+            </div>
+          ) : trendData.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-slate-400">
+              Keine Verlaufsdaten für diesen Zeitraum vorhanden
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={trendData} margin={{ top: 10, right: 15, left: -20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                <XAxis dataKey="date" stroke="#94A3B8" fontSize={9} tickLine={false} />
+                <YAxis domain={[80, 100]} stroke="#94A3B8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: "#1E293B", color: "#F8FAFC", borderRadius: "12px", border: "none" }}
+                  labelStyle={{ fontWeight: "bold" }}
+                />
+                <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: "10px", pt: 10 }} />
+                <Line type="monotone" dataKey="1h" stroke="#10B981" strokeWidth={2.5} name="1h Horizont" dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                <Line type="monotone" dataKey="2h" stroke="#06B6D4" strokeWidth={2} name="2h Horizont" dot={{ r: 2 }} />
+                <Line type="monotone" dataKey="4h" stroke="#3B82F6" strokeWidth={2} name="4h Horizont" dot={{ r: 2 }} />
+                <Line type="monotone" dataKey="8h" stroke="#8B5CF6" strokeWidth={2} name="8h Horizont" dot={{ r: 2 }} />
+                <Line type="monotone" dataKey="12h" stroke="#D946EF" strokeWidth={2} name="12h Horizont" dot={{ r: 2 }} />
+                <Line type="monotone" dataKey="overall" stroke="#475569" strokeWidth={3} strokeDasharray="5 5" name="∅ Gesamt-Genauigkeit" dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+        <div className="mt-4 p-3 bg-indigo-50/40 border border-indigo-100/50 rounded-xl text-[11px] text-indigo-950/80 leading-relaxed flex items-start gap-2">
+          <span className="text-indigo-600 font-bold shrink-0">💡 Info:</span>
+          <span>
+            Dieser Verlauf zeigt die tägliche Genauigkeit getrennt nach den verschiedenen stündlichen Prognosehorizonten (1h bis 12h) für die letzten 7 Tage. Ein stabiler oder ansteigender Kurvenverlauf belegt die kontinuierliche Lernfähigkeit und Rekalibrierung der prädiktiven Modelle.
+          </span>
         </div>
       </div>
 

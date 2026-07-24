@@ -5,7 +5,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { dbListParkhaeuser, dbGetCurrentOccupancy, dbGetHistory, dbGetSaxOverview, dbGetLogs, dbGetActiveStatusMap, dbUpdateLastMovement } from "./src/utils/db.js";
 import { fetchWeather, generateForecast, CITY_LOCATIONS, getParkhausById } from "./src/utils/parkhausData.js";
-import { updateForecastQualityLogs, getQualitySummaries, getDetailedEvaluations } from "./src/utils/forecastQuality.js";
+import { updateForecastQualityLogs, getQualitySummaries, getDetailedEvaluations, getOverallQualityTrend } from "./src/utils/forecastQuality.js";
 
 // Load environment variables
 dotenv.config();
@@ -283,6 +283,18 @@ app.get("/api/forecast-quality/details/:id", (req, res) => {
     const limit = parseInt((req.query.limit as string) || "24");
     const details = getDetailedEvaluations(id, limit);
     res.json(details);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 7cc. Get daily average quality trend for the last 7 days
+app.get("/api/forecast-quality/trend", (req, res) => {
+  try {
+    const city = (req.query.city as string) || "All";
+    const parkhausId = (req.query.parkhausId as string) || "";
+    const trend = getOverallQualityTrend(city, parkhausId);
+    res.json(trend);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

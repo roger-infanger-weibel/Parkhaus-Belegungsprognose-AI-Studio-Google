@@ -142,6 +142,15 @@
     ],
     "bern": [
         {
+            "name": "Parkhäuser Zentrum",
+            "parkings": [
+                "Bahnhof",
+                "Casino",
+                "Metro",
+                "Rathaus"
+            ]
+        },
+        {
             "name": "All",
             "parkings": []
         }

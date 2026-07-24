@@ -18,6 +18,7 @@
                 "Parkhaus Flora",
                 "Hirzenmatt",
                 "Kantonalbank",
+                "Stadt Theater",
                 "Kesselturm",
                 "Bahnhofparking P1+P2",
                 "Bahnhofparking P3"
@@ -126,6 +127,21 @@
             "parkings": [
                 "Messe Zürich AG",
                 "Theater 11"
+            ]
+        },
+        {
+            "name": "All",
+            "parkings": []
+        }
+    ],
+    "bern": [
+        {
+            "name": "Parkhäuser Zentrum",
+            "parkings": [
+                "Bahnhof",
+                "Casino",
+                "Metro",
+                "Rathaus"
             ]
         },
         {

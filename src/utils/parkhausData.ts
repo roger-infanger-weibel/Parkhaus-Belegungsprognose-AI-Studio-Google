@@ -75,6 +75,7 @@ export const PARK_HAEUSER: ParkhausInfo[] = [
   { id: "luzernparkhausflora", name: "Luzern Parkhaus Flora", city: "Luzern", total_spots: 220 },
   { id: "luzernparkhaushirzenmatt", name: "Luzern Parkhaus Hirzenmatt", city: "Luzern", total_spots: 150 },
   { id: "luzernparkhauskantonalbank", name: "Luzern Parkhaus Kantonalbank", city: "Luzern", total_spots: 250 },
+  { id: "luzernparkingstadttheater", name: "Luzern Parking Stadt Theater", city: "Luzern", total_spots: 120 },
   { id: "luzernparkhausbahnhofp1p2", name: "Luzern Parkhaus Bahnhofparking P1+P2", city: "Luzern", total_spots: 550 },
   { id: "luzernparkhausbahnhofp3", name: "Luzern Parkhaus Bahnhofparking P3", city: "Luzern", total_spots: 320 },
   { id: "luzernparkhaussportgebaeude", name: "Luzern Parkhaus Sportgebäude", city: "Luzern", total_spots: 160 },

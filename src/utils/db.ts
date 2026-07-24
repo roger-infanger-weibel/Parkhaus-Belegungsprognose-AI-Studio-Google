@@ -113,7 +113,7 @@ export async function dbUpdateLastMovement(parkhausId: string): Promise<void> {
 /**
  * Fetch list of all active parkhäuser (optionally include inactive ones)
  */
-export async function dbListParkhaeuser(includeInactive: boolean = false): Promise<ParkhausInfo[]> {
+export async function dbListParkhaeuser(includeInactive: boolean = true): Promise<ParkhausInfo[]> {
   const allGarages = PARK_HAEUSER;
   
   if (includeInactive) {
